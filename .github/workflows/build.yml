@@ -17,7 +17,7 @@ env:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -26,6 +26,13 @@ jobs:
           curl -fsSLo nut.tar.gz "https://github.com/networkupstools/nut/releases/download/v${NUT_VERSION}/nut-${NUT_VERSION}.tar.gz"
           echo "${NUT_SHA256}  nut.tar.gz" | shasum -a 256 -c -
           tar xzf nut.tar.gz
+
+      # Own patches on top of the release, see patches/README.md
+      - name: Apply the patches
+        run: |
+          for p in patches/*.patch; do
+            echo "== $p"; patch -p1 -d "nut-${NUT_VERSION}" --forward < "$p"
+          done
 
       # One configure per architecture, then lipo: autoconf tests do not cope with two -arch flags at once.
       - name: Build arm64 and x86_64
@@ -71,6 +78,8 @@ jobs:
             lipo -archs "$f"; otool -L "$f" | tail -n +2
           done
           "stage$PREFIX/bin/upsc" -V
+          # getprocname-macos.patch: upsmon checks a PID file's process by its executable path
+          nm -u "stage$PREFIX/sbin/upsmon" | grep -q '_proc_pidpath$'
 
       - name: Package
         run: |

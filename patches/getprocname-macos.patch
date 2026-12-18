@@ -1,0 +1,35 @@
+--- a/common/common.c
++++ b/common/common.c
+@@ -586,6 +586,10 @@
+ # include <procfs.h>
+ #endif
+ 
++#ifdef __APPLE__
++# include <libproc.h>
++#endif
++
+ pid_t get_max_pid_t(void)
+ {
+ #ifdef HAVE_PRAGMAS_FOR_GCC_DIAGNOSTIC_IGNORED_UNREACHABLE_CODE
+@@ -1211,6 +1215,21 @@
+ 	}
+ #endif	/* WIN32 */
+ 
++#ifdef __APPLE__
++	/* macOS has no /proc: ask the kernel for the executable path */
++	{
++		char	pidpath[PROC_PIDPATHINFO_MAXSIZE];
++
++		if (proc_pidpath((int)pid, pidpath, sizeof(pidpath)) > 0) {
++			upsdebugx(3, "%s: proc_pidpath() returned '%s'", __func__, pidpath);
++			procname = xstrdup(pidpath);
++			goto finish;
++		}
++		upsdebug_with_errno(3, "%s: proc_pidpath() failed for PID %" PRIuMAX,
++			__func__, (uintmax_t)pid);
++	}
++#endif	/* __APPLE__ */
++
+ 	if (stat("/proc", &st) == 0 && ((st.st_mode & S_IFMT) == S_IFDIR)) {
+ 		upsdebugx(3, "%s: /proc is an accessible directory, investigating", __func__);
+ 
