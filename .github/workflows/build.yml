@@ -1,8 +1,8 @@
 name: build
 
+# Only a release tag builds; a test build of a branch is a manual run (workflow_dispatch).
 on:
   push:
-    branches: ['**']
     tags: ['v*']
   workflow_dispatch:
 
